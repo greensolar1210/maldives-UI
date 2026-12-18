@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maldives 485 &middot; Inverter / BMS Remote Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--a1:#28a745;--a2:#20c997;}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(-45deg,#a8e6cf,#c8f5e0,#8fd9bf,#b5ead7);background-size:400% 400%;animation:gs 15s ease infinite;min-height:100vh;padding-top:96px;}
+@keyframes gs{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+/* TOPBAR */
+.topbar{background:#fff;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e9ecef;position:fixed;top:0;left:0;width:100%;height:54px;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.08);gap:8px;}
+.topbar-left{display:flex;align-items:center;gap:8px;min-width:0;}
+.topbar-left h1{font-size:clamp(.72em,2.2vw,1.2em);font-weight:700;color:#212529;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.subtitle{font-size:.68em;color:#6c757d;font-weight:600;}
+.header-logo{height:28px;width:auto;flex-shrink:0;}
+.status{display:flex;align-items:center;gap:5px;font-size:clamp(.6em,1.5vw,.78em);color:#495057;white-space:nowrap;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--a1);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* CONTROLS */
+.controls{background:#f8f9fa;border-bottom:2px solid #e9ecef;position:fixed;top:54px;left:0;right:0;z-index:999;padding:6px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.controls-left,.controls-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.controls-left{flex:1;min-width:0;}
+.filter-group{display:flex;align-items:center;gap:5px;}
+.filter-group label{font-weight:600;color:#495057;font-size:.75em;}
+.project-badge{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#e8f5e9,#f1fff8);border:2px solid var(--a1);border-radius:13px;padding:4px 12px;font-size:.75em;font-weight:700;color:#155724;height:30px;}
+.imei-select,.imei-input{padding:5px 10px;border:2px solid var(--a1);border-radius:13px;font-size:.75em;outline:none;background:#fff;height:30px;}
+.imei-select{min-width:150px;cursor:pointer;}
+.imei-input{min-width:130px;}
+.date-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;padding-top:2px;}
+.date-in{padding:4px 8px;border:2px solid var(--a1);border-radius:13px;font-size:.75em;outline:none;background:#fff;height:30px;cursor:pointer;}
+.qd-btn{border:2px solid var(--a1);background:#fff;color:#0f766e;padding:0 11px;border-radius:13px;font-size:.75em;font-weight:700;cursor:pointer;height:30px;transition:all .15s;}
+.qd-btn:hover{background:#e6fffa;}
+.qd-btn.active{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;}
+.date-info{font-size:.75em;font-weight:600;color:#495057;margin-left:4px;}
+.view-toggle{display:flex;background:#fff;border:2px solid var(--a1);border-radius:13px;overflow:hidden;height:30px;}
+.view-toggle button{border:none;background:transparent;padding:0 12px;font-size:.75em;font-weight:600;color:#495057;cursor:pointer;}
+.view-toggle button.active{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;}
+.refresh-btn,.export-btn,.print-btn{color:#fff;border:none;padding:5px 11px;border-radius:13px;font-size:.75em;cursor:pointer;font-weight:600;transition:transform .2s;height:30px;display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.refresh-btn{background:linear-gradient(135deg,var(--a1),var(--a2));}
+.export-btn{background:linear-gradient(135deg,#007bff,#0056b3);}
+.print-btn{background:linear-gradient(135deg,#6f42c1,#4c2a85);}
+.refresh-btn:hover,.export-btn:hover,.print-btn:hover{transform:translateY(-1px);}
+
+/* MAIN */
+.container{max-width:1700px;margin:0 auto;background:#fff;border-radius:0 0 12px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;}
+.table-wrapper{overflow:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;background:#fff;min-width:1100px;}
+thead{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;position:sticky;top:0;z-index:10;}
+th{padding:9px 8px;text-align:left;font-weight:600;font-size:.7em;text-transform:uppercase;white-space:nowrap;letter-spacing:.3px;}
+tbody tr{border-bottom:1px solid #e9ecef;}
+tbody tr:hover{background:#f8f9fa;}
+td{padding:8px;font-size:.79em;color:#495057;white-space:nowrap;vertical-align:middle;}
+.expand-btn{background:var(--a1);color:#fff;border:none;padding:4px 11px;border-radius:11px;cursor:pointer;font-size:.73em;font-weight:500;}
+.expand-btn:hover{background:var(--a2);}
+.close-expand-btn{background:#dc3545;color:#fff;border:none;padding:4px 11px;border-radius:11px;cursor:pointer;font-size:.73em;font-weight:500;}
+.expanded-row{background:#f8f9fa;}
+.expanded-content{padding:14px;display:none;white-space:normal;}
+.expanded-content.show{display:block;}
+.expanded-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #e9ecef;gap:8px;}
+.expanded-title{font-size:1.02em;font-weight:700;color:#212529;}
+.expanded-tabs{display:flex;gap:6px;margin-bottom:10px;}
+.expanded-tab-btn{background:#e9ecef;border:none;padding:5px 12px;border-radius:11px;font-size:.74em;font-weight:600;color:#495057;cursor:pointer;}
+.expanded-tab-btn.active{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;}
+.data-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;}
+.data-item{background:#fff;padding:10px;border-radius:8px;border-left:4px solid var(--a1);box-shadow:0 2px 5px rgba(0,0,0,.07);}
+.data-item.key-param{border-left-color:#ff9800;background:#fffaf2;}
+.data-item-label{font-size:.72em;color:#6c757d;margin-bottom:3px;font-weight:600;}
+.data-item-value{font-size:.92em;color:#212529;font-weight:700;}
+.reg-sub{font-size:.65em;color:#adb5bd;font-weight:500;}
+.all-regs-list{display:grid;gap:5px;max-height:520px;overflow-y:auto;padding-right:4px;}
+.reg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;padding:7px 12px;border-radius:7px;border-left:3px solid #ced4da;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:.78em;}
+.reg-row.is-key{border-left-color:#ff9800;background:#fffaf2;}
+.reg-row.is-invalid{opacity:.65;}
+.reg-name{color:#495057;font-weight:600;}
+.reg-addr{color:#adb5bd;font-size:.85em;margin-left:6px;}
+.reg-val{font-weight:700;color:#212529;text-align:right;}
+.reg-val .hex{color:#6c757d;font-weight:500;font-size:.85em;margin-left:6px;}
+.loading,.error,.no-data{text-align:center;padding:50px;font-size:.95em;}
+.loading{color:var(--a1);} .error{color:#dc3545;} .no-data{color:#6c757d;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;font-size:.72em;font-weight:700;white-space:nowrap;}
+.badge-ok{background:#d4edda;color:#155724;} .badge-bad{background:#f8d7da;color:#721c24;} .badge-off{background:#e9ecef;color:#6c757d;}
+.dot{width:6px;height:6px;border-radius:50%;} .dot-ok{background:#28a745;} .dot-bad{background:#dc3545;}
+.value-cell{font-weight:700;} .unit{font-size:.78em;color:#6c757d;margin-left:2px;}
+.load-on { color: #16a34a; font-weight: 700; }
+.load-off { color: #dc2626; font-weight: 700; }
+
+/* BIT TABLES */
+.bit-title{font-size:.85em;font-weight:700;color:#212529;margin:14px 0 6px;}
+.bit-title:first-child{margin-top:0;}
+.bit-table{width:100%;min-width:0;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:6px;}
+.bit-table th{background:#e9ecef;color:#495057;font-size:.68em;padding:6px 8px;}
+.bit-table td{font-size:.76em;padding:6px 8px;white-space:normal;border-bottom:1px solid #f1f3f5;}
+.frame-ok{color:#155724;font-weight:700;} .frame-bad{color:#721c24;font-weight:700;}
+th .star{color:#fff3cd;}
+/* LOAD STATUS BAR */
+.load-status-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 16px;background:#f8f9fa;border-bottom:2px solid #e9ecef;}
+.lsb-card{flex:1;min-width:170px;background:#fff;border-radius:10px;padding:9px 13px;border-left:4px solid #ced4da;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.lsb-card.lsb-on{border-left-color:#28a745;} .lsb-card.lsb-off{border-left-color:#dc3545;}
+.lsb-label{font-size:.68em;color:#6c757d;font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
+.lsb-value{font-size:.86em;color:#212529;font-weight:700;}
+.lsb-sub{font-size:.72em;color:#868e96;margin-top:2px;}
+.lsb-empty{font-size:.8em;color:#868e96;padding:4px 2px;}
+
+/* PAGINATION */
+.pagination-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;background:#f8f9fa;border-top:2px solid #e9ecef;}
+.pagination-info{font-size:.8em;color:#495057;}
+.pagination-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.page-btn{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border:none;padding:6px 13px;border-radius:11px;font-size:.78em;font-weight:600;cursor:pointer;}
+.page-btn:disabled{background:#ced4da;cursor:not-allowed;}
+.page-indicator{font-size:.8em;color:#495057;font-weight:600;display:flex;align-items:center;gap:6px;}
+.page-indicator input{width:52px;padding:4px 6px;border:2px solid #e9ecef;border-radius:8px;text-align:center;}
+
+/* GRAPH */
+.table-view.hide{display:none;}
+.graph-card{display:none;padding:16px;}
+.graph-card.show{display:block;}
+.graph-toolbar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;padding:10px 12px;background:#f8f9fa;border-radius:10px;}
+.checkbox-item{display:flex;align-items:center;gap:6px;font-size:.78em;color:#495057;}
+#graphCanvasWrap{height:440px;position:relative;}
+.graph-hint{font-size:.78em;color:#856404;background:#fff3cd;border-radius:8px;padding:8px 12px;margin-bottom:10px;display:none;}
+.graph-hint.show{display:block;}
+
+.footer{background:#f8f9fa;padding:10px 0;text-align:center;border-top:2px solid #e9ecef;}
+.footer-content{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8em;color:#6c757d;}
+.footer-logo{height:18px;}
+
+@media (max-width:640px){body{padding-top:140px;} table{min-width:900px;}}
+
+/* ===== INDUSTRIAL DAY / NIGHT THEME ===== */
+:root{--a1:#0f766e;--a2:#14b8a6;--bg:#eef3f8;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#0f766e;}
+body{padding-top:0;background:var(--bg);animation:none;color:var(--ink);transition:background .5s;}
+body.mode-day{--bg:#fdf6e9;--acc:#d97706;}
+body.mode-night{--bg:#0b1224;--acc:#818cf8;--card:#151f38;--ink:#f1f5f9;--mut:#94a3b8;--line:#263353;}
+.header{position:sticky;top:0;z-index:1000;}
+.topbar{position:static;height:auto;min-height:60px;padding:8px 16px;background:linear-gradient(120deg,#0f172a,#134e4a);border:0;}
+.topbar-left h1{color:#fff;} .subtitle,.status{color:#cbd5e1;}
+.header-logo{background:#fff;border-radius:6px;padding:2px;}
+.controls{position:static;padding:8px 16px;}
+.dash{max-width:1400px;margin:0 auto;padding:16px;}
+.sec-title{font-size:.74em;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px;}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.info,.st,.pc,.dn{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.07);}
+.info{padding:13px 16px;border-top:3px solid var(--acc);}
+.lbl{font-size:.72em;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;}
+.info-val{font-size:1.1em;font-weight:800;margin-top:4px;overflow-wrap:anywhere;}
+.sub{font-size:.74em;color:var(--mut);margin-top:3px;}
+.dn{margin-top:16px;padding:20px 24px;display:flex;align-items:center;gap:18px;color:#fff;border:0;}
+.dn-icon{font-size:3em;line-height:1;} .dn-title{font-size:clamp(1.15em,4vw,2em);font-weight:900;letter-spacing:1px;} .dn-sub{font-size:.8em;opacity:.9;margin-top:3px;}
+.dn.day{background:linear-gradient(120deg,#f59e0b,#ea580c);}
+.dn.night{background:linear-gradient(120deg,#1e1b4b,#4f46e5);}
+.dn.na{background:linear-gradient(120deg,#475569,#64748b);}
+.dn.stale{outline:4px dashed #ef4444;outline-offset:2px;}
+.alert{margin-top:12px;padding:10px 14px;border-radius:12px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:.82em;}
+.st-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.st{padding:11px 14px;border-left:6px solid #94a3b8;}
+.st-val{font-weight:800;font-size:.95em;margin-top:4px;}
+.ok{border-left-color:#16a34a;} .bad{border-left-color:#dc2626;} .idle{border-left-color:#94a3b8;} .info-c{border-left-color:#2563eb;}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+.pc{padding:16px 18px;border-left:0;border-bottom:4px solid var(--acc);transition:transform .2s;}
+.pc:hover{transform:translateY(-3px);}
+.pc.ok{border-bottom-color:#16a34a;} .pc.bad{border-bottom-color:#dc2626;background:linear-gradient(160deg,var(--card),rgba(220,38,38,.16));} .pc.idle{border-bottom-color:#94a3b8;}
+.pc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.pc-icon{font-size:1.6em;width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:13px;background:rgba(148,163,184,.18);}
+.pc-val{font-size:2.1em;font-weight:900;margin:10px 0 2px;font-variant-numeric:tabular-nums;} .pc-val small{font-size:.45em;color:var(--mut);margin-left:4px;}
+.pc-val.text{font-size:1.5em;padding:5px 0;}
+.pc.stale-card{opacity:.6;filter:grayscale(.6);}
+.empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:16px;}
+.detail-toggle{width:100%;margin-top:22px;padding:14px;border:0;border-radius:14px;cursor:pointer;font-weight:800;font-size:.9em;color:#fff;background:linear-gradient(120deg,#0f766e,#14b8a6);}
+#detailSection{display:none;scroll-margin-top:120px;color:#212529;} #detailSection.open{display:block;}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0;color:var(--ink);}
+.container{border-radius:14px;box-shadow:0 8px 30px rgba(15,23,42,.18);}
+.badge-warn{background:#e0e7ff;color:#3730a3;}
+body.mode-night .info .frame-ok{color:#4ade80;} body.mode-night .info .frame-bad{color:#f87171;}
+.footer{margin-top:10px;}
+@media (max-width:800px){.st-grid{grid-template-columns:repeat(2,1fr);} .header{position:static;}}
+@media (max-width:640px){body{padding-top:0;} .dash{padding:10px;} .pc-grid{grid-template-columns:repeat(2,1fr);gap:9px;} .pc{padding:11px;} .pc-val{font-size:1.45em;} .pc-val.text{font-size:1.05em;} .pc-icon{width:34px;height:34px;font-size:1.15em;}}
+@media (max-width:380px){.pc-grid{grid-template-columns:1fr;}}
+.tbox{overflow-x:auto;background:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(15,23,42,.1);}
+.stbl{min-width:620px;} .stbl th{background:#0f172a;color:#fff;} .stbl th,.stbl td,#dataTable th,#dataTable td{text-align:center;border:1px solid #e2e8f0;}
+.stbl td{white-space:normal;font-weight:700;font-size:.85em;padding:11px 8px;}
+.stbl td.ok{background:#dcfce7;color:#166534;} .stbl td.bad{background:#fee2e2;color:#991b1b;} .stbl td.idle{background:#f1f5f9;color:#475569;} .stbl td.info-c{background:#dbeafe;color:#1e40af;}
+#dataTable{min-width:900px;} #dataTable th{white-space:normal;vertical-align:middle;}
+#dataTable tr.expanded-row>td{padding:0;border:0;text-align:left;}
+body.mode-day #dataTable thead{background:#c2410c;} body.mode-night #dataTable thead{background:#3730a3;}
+#loadStatusBar{display:none;}
+
+/* FULL-WIDTH RESPONSIVE LAYOUT OVERRIDES */
+html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+.dash {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: clamp(10px, 1.25vw, 20px);
+}
+#detailSection,
+#detailSection > .container,
+.container {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+}
+.info-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.st-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pc-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+}
+.topbar, .controls {
+    width: 100%;
+    min-width: 0;
+}
+.controls-left, .controls-right, .date-bar {
+    min-width: 0;
+}
+#graphCanvasWrap {
+    width: 100%;
+    height: clamp(260px, 42vw, 440px);
+}
+.table-wrapper, .tbox {
+    max-width: 100%;
+}
+
+/* Tablets */
+@media (max-width: 900px) {
+    .topbar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 9px 12px;
+    }
+    .status {
+        margin-left: 36px;
+        white-space: normal;
+        flex-wrap: wrap;
+    }
+    .controls {
+        align-items: flex-start;
+    }
+    .controls-left, .controls-right {
+        flex: 1 1 100%;
+    }
+    .controls-right {
+        justify-content: flex-start;
+    }
+    .date-bar {
+        gap: 7px;
+    }
+    .st-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+    .topbar {
+        gap: 7px;
+        padding: 9px 10px;
+    }
+    .topbar-left {
+        width: 100%;
+    }
+    .topbar-left h1 {
+        white-space: normal;
+        line-height: 1.2;
+        font-size: 1em;
+    }
+    .subtitle {
+        font-size: .65em;
+        line-height: 1.3;
+    }
+    .header-logo {
+        height: 30px;
+    }
+    .status {
+        margin-left: 0;
+        width: 100%;
+        font-size: .68em;
+        gap: 7px;
+    }
+    .controls {
+        padding: 9px 10px;
+        gap: 9px;
+    }
+    .controls-left, .controls-right {
+        width: 100%;
+        gap: 7px;
+    }
+    .controls-left {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .filter-group {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+    .filter-group label {
+        min-width: 68px;
+    }
+    .imei-select, .imei-input, .date-in {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+    }
+    .project-badge {
+        max-width: 100%;
+    }
+    .controls-right {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .controls-right button {
+        justify-content: center;
+        padding-left: 5px;
+        padding-right: 5px;
+        font-size: .7em;
+    }
+    .date-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 7px;
+    }
+    .date-bar .filter-group {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .date-bar .filter-group label {
+        min-width: 0;
+    }
+    .date-bar .qd-btn {
+        width: 100%;
+        padding: 0 5px;
+    }
+    .date-info {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+    .dash {
+        padding: 10px;
+    }
+    .sec-title {
+        margin-top: 16px;
+    }
+    .info-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .dn {
+        padding: 15px;
+        gap: 12px;
+    }
+    .dn-icon {
+        font-size: 2.2em;
+    }
+    .st-grid {
+        grid-template-columns: 1fr;
+    }
+    .pc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .pc {
+        min-width: 0;
+        padding: 10px;
+    }
+    .pc-val {
+        font-size: 1.35em;
+        overflow-wrap: anywhere;
+    }
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    .expanded-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .expanded-tabs {
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .expanded-tab-btn {
+        flex: 0 0 auto;
+    }
+    #graphCanvasWrap {
+        height: 300px;
+    }
+    .graph-card {
+        padding: 10px;
+    }
+    .footer-content {
+        flex-wrap: wrap;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+    .pc-grid {
+        grid-template-columns: 1fr;
+    }
+    .view-toggle {
+        width: 100%;
+    }
+    .view-toggle button {
+        flex: 1;
+    }
+    .controls-right {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+<div class="topbar">
+    <div class="topbar-left">
+        <img src="https://i.postimg.cc/SNv03LTH/logo.png" alt="Logo" class="header-logo" onerror="this.style.display='none'">
+        <div>
+            <h1>Inverter / BMS Remote Monitor</h1>
+            <div class="subtitle">Project: maldives_com_485 &middot; Slave ID 33 &middot; RS485 / Modbus RTU</div>
+        </div>
+    </div>
+    <div class="status"><div class="status-dot"></div><span>Checked: <strong id="lastUpdate">Never</strong></span><span style="margin-left:10px;">Last data: <strong id="lastData">&mdash;</strong></span></div>
+</div>
+
+<div class="controls">
+    <div class="controls-left">
+        <div class="project-badge">&#128225; maldives_com_485</div>
+        <div class="filter-group">
+            <label for="imeiSelect">IMEI:</label>
+            <select id="imeiSelect" class="imei-select" onchange="filterByIMEI()"><option value="">All Devices</option></select>
+        </div>
+        <div class="filter-group">
+            <label for="imeiInput">Search:</label>
+            <input type="text" id="imeiInput" class="imei-input" placeholder="Type IMEI" oninput="filterByManualIMEI()">
+        </div>
+    </div>
+    <div class="controls-right">
+        <div class="view-toggle">
+            <button id="tabTableBtn" class="active" onclick="setDisplayMode('table')">&#128203; Table</button>
+            <button id="tabGraphBtn" onclick="setDisplayMode('graph')">&#128200; Graph</button>
+        </div>
+        <button class="export-btn" onclick="exportToWord()">&#128196; Export Word</button>
+        <button class="print-btn" onclick="printReport()">&#128424;&#65039; Print</button>
+        <button class="refresh-btn" onclick="fetchData()">&#128260; Refresh</button>
+    </div>
+    <div class="date-bar">
+        <div class="filter-group"><label for="dateFrom">Start Date:</label><input type="date" id="dateFrom" class="date-in" onchange="onDateInput()"></div>
+        <div class="filter-group"><label for="dateTo">End Date:</label><input type="date" id="dateTo" class="date-in" onchange="onDateInput()"></div>
+        <button class="qd-btn" id="qdToday" onclick="setQuickDate('today')">&#128197; Today</button>
+        <button class="qd-btn" id="qdYesterday" onclick="setQuickDate('yesterday')">Yesterday</button>
+        <button class="qd-btn" id="qdMonth" onclick="setQuickDate('month')">1 Month</button>
+        <button class="qd-btn active" id="qdAll" onclick="setQuickDate('all')">All</button>
+        <span class="date-info" id="dateInfo"></span>
+    </div>
+</div>
+
+</div>
+
+<main class="dash">
+    <div id="fetchAlert" class="alert" style="display:none;"></div>
+
+    <!-- SECTION 1 -->
+    <div class="sec-title">Device Information</div>
+    <div class="info-grid" id="deviceInfo"><div class="empty">Loading device data&hellip;</div></div>
+
+    <!-- SECTION 2 -->
+    <div id="dayNight" class="dn na"><div class="dn-icon">&#8987;</div><div><div class="dn-title">WAITING FOR DATA</div></div></div>
+
+    <!-- SECTION 3 -->
+    <div class="sec-title">Device Status</div>
+    <div class="tbox"><table class="stbl" id="statusCards"></table></div>
+
+    <!-- SECTION 4 + 5 -->
+    <div class="sec-title" id="liveTitle">Main Live Parameters</div>
+    <section id="detailSection" class="open">
+<div class="container">
+    <div class="load-status-bar" id="loadStatusBar"></div>
+
+    <div class="table-view" id="tableView">
+        <div class="table-wrapper" id="tableWrapper">
+            <div id="loading" class="loading">&#9889; Loading data...</div>
+            <div id="error" class="error" style="display:none;"></div>
+            <div id="noData" class="no-data" style="display:none;"></div>
+            <table id="dataTable" style="display:none;">
+                <thead><tr id="tableHeadRow"></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="graph-card" id="graphCard">
+        <div class="graph-hint" id="graphHint">Showing combined data across devices &mdash; select a single IMEI above for a cleaner per-device graph.</div>
+        <div class="graph-toolbar" id="graphToolbar"></div>
+        <div id="graphCanvasWrap"><canvas id="mainChart"></canvas></div>
+    </div>
+</div>
+
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="footer-content">
+        <span>&copy; 2026 Powered by</span>
+        <a href="https://www.inglo.in" target="_blank" rel="noopener noreferrer"><img src="https://i.postimg.cc/SNv03LTH/logo.png" alt="Inglo Logo" class="footer-logo" onerror="this.style.display='none'"></a>
+    </div>
+</footer>
+
+<script>
+/* MALDIVES 485 INVERTER / BMS MONITOR  (v5.0 - Slave ID 33 map)
+   Register names/sources follow: Slave_ID_33_Register_Data_Parsing_Document
+   (STM32G071 gateway firmware v4.8, 100 registers 0-99) */
+const API_URL = 'https://maldives-sprms-backend.onvoroa.com/api/telemetry';
+const PROJECT_FILTER = 'maldives_com_485';
+const REFRESH_MS = 30000;   // poll every 10 s; works for any upload interval (1 min, 2 min...): a new record shows within ~10 s of reaching the server
+const PAGE_SIZE = 20;
+const INVALID_RAW = 65535;
+
+const h4 = r => '0x' + r.toString(16).padStart(4,'0').toUpperCase();
+const s16 = r => r > 32767 ? r - 65536 : r;
+
+/* ---- MARKED (highlighted) parameters: only these appear in the main table ----
+   type: u16 | s16 | u32 (low word first: raw = (high<<16) | low)
+   value = raw / div ;  kind = decoded status field.   star = scaling not confirmed in map */
+/* Discharging efficiency (%) = Calculated AC Output Power (reg 54) / |Battery Power (regs 6,7)| x 100
+   Only while discharging (battery current reg5 < 0); N/A if data is missing or result > 100 % */
+const s32w = (regs, lo, hi) => (((regs[hi] << 16) | regs[lo]) | 0);   // low word first, signed
+function calcDischargeEff(regs){
+    if (regs[54] === INVALID_RAW || (regs[6] === INVALID_RAW && regs[7] === INVALID_RAW)) return null;
+    const cur = s16(regs[5]), batP = Math.abs(s32w(regs, 6, 7)), acP = regs[54];
+    if (cur >= 0 || batP === 0) return null;
+    const e = acP / batP * 100;
+    return e <= 100 ? e : null;
+}
+const LOAD_MODES = {0:'ALWAYS LOAD ON',1:'DTD',3:'3 HOURS LOAD ON AFTER SUNSET',4:'4 HOURS LOAD ON AFTER SUNSET',5:'5 HOURS LOAD ON AFTER SUNSET',6:'6 HOURS LOAD ON AFTER SUNSET',7:'7 HOURS LOAD ON AFTER SUNSET',8:'8 HOURS LOAD ON AFTER SUNSET',9:'9 HOURS LOAD ON AFTER SUNSET',10:'MANUAL LOAD ON'};
+const FIELDS = [
+    { key:'batV',   label:'Battery Voltage',          unit:'V',   regs:[4],      type:'u16', div:100, dec:2 },
+    { key:'batA',   label:'Battery Current',          unit:'A',   regs:[5],      type:'s16', div:100, dec:2 },
+    { key:'batP',   label:'Battery Power',            unit:'W',   regs:[6,7],    type:'s32', div:100, dec:2 },
+    { key:'pvV',    label:'PV Voltage',               unit:'V',   regs:[9],      type:'u16', div:100, dec:2 },
+    { key:'pvA',    label:'PV Current',               unit:'A',   regs:[10],     type:'u16', div:100, dec:2 },
+    { key:'genP',   label:'PV Generation Power',     unit:'W',   regs:[11,12],  type:'u32', div:100, dec:2 },
+    { key:'loadV',  label:'Load Voltage',             unit:'V',   regs:[8],      type:'u16', div:100, dec:2 },
+    { key:'envT',   label:'Environment Temperature',  unit:'\u00b0C', regs:[3],  type:'s16', div:100, dec:2 },
+    { key:'hiV',    label:'Highest Battery Voltage Today', unit:'V', regs:[33],   type:'u16', div:100, dec:2 },
+    { key:'loV',    label:'Lowest Battery Voltage Today',  unit:'V', regs:[34],   type:'u16', div:100, dec:2 },
+    { key:'chgKwh', label:'Charging Capacity Today',  unit:'kWh', regs:[32],     type:'u16', div:100, dec:2 },
+        { key:'eff',    label:'Charging Efficiency',       unit:'%',   regs:[40],     type:'u16', div:100, dec:2 },
+    { key:'dEff',   label:'Discharging Efficiency',   unit:'%',   regs:[5,6,7,54], type:'calc', dec:2, calc:calcDischargeEff },
+    { key:'invV',   label:'Inverter AC Output Voltage', unit:'V', regs:[14],     type:'u16', div:100, dec:2, star:true },
+    { key:'invA',   label:'Inverter AC Output Current', unit:'A', regs:[15],   type:'u16', div:100, dec:2, star:true },
+    { key:'acP',    label:'Calculated AC Output Power', unit:'W',  regs:[54],     type:'u16', div:100, dec:2 },
+    { key:'heatT',  label:'Inverter Heatsink Temperature', unit:'\u00b0C', regs:[18], type:'s16', div:100, dec:2, star:true },
+    { key:'batSt',  label:'Battery Status',           unit:'',    regs:[0],      type:'u16', kind:'battery' },
+    { key:'chgSt',  label:'Charge Status',            unit:'',    regs:[1],      type:'u16', kind:'charge' },
+    { key:'loadSt', label:'Load Status',              unit:'',    regs:[2],      type:'u16', kind:'raw',
+      map: { 1: 'ON', 0: 'OFF'} },
+    { key:'invSt',  label:'Inverter Status',          unit:'',    regs:[19],     type:'u16', kind:'inverter' },
+    { key:'loadMd', label:'Load Mode',                unit:'',    regs:[37],     type:'u16', kind:'loadmode' },
+    { key:'overT',  label:'MPPT Over-temperature',    unit:'',    regs:[38],     type:'u16', kind:'overtemp' },
+    { key:'dayN',   label:'Day / Night',              unit:'',    regs:[39],     type:'u16', kind:'daynight' },
+    { key:'fan',    label:'Fan Status',               unit:'',    regs:[52],     type:'u16', kind:'onoff' }
+];
+const GRAPH_KEYS = FIELDS.filter(f => !f.kind).map(f => f.key);
+const GRAPH_COLORS = { batV:'#007bff', batA:'#e83e8c', batP:'#6f42c1', pvV:'#ffc107', pvA:'#fd7e14', genP:'#28a745', loadV:'#20c997', envT:'#dc3545', hiV:'#0056b3', loV:'#17a2b8', chgKwh:'#198754', eff:'#6610f2', invV:'#343a40', invA:'#795548', acP:'#ff5722', heatT:'#b02a37' };
+let activeGraphKeys = new Set(['batV','batA','pvV','pvA','envT']);
+
+/* ---- Status-bit decoders (reference bit tables) ---- */
+const BATT_TEMP = ['Normal \u2013 no high-temperature protection indicated','Over temperature','Low temperature'];
+const BATT_VOLT = ['Normal \u2013 no over-voltage, low-battery or low-voltage protection indicated','Over voltage','Under voltage','Low-voltage protection','Fault'];
+const CHG_STAGE = ['Not charging','Float charge','Boost charge','Equalization charge'];
+const INV_INPUT = ['Normal','No input power','Input voltage high','Input error'];
+const INV_LOAD  = ['Light load','Moderate load','Rated load','Overload'];
+const bin = (v,n) => v.toString(2).padStart(n,'0') + 'b';
+function decodeBattery(r){
+    const t = (r>>4)&0xF, v = r&0xF;
+    return { t, v, tText: BATT_TEMP[t] || `Code ${t}`, vText: BATT_VOLT[v] || `Code ${v}`, ok: t===0 && v===0 };
+}
+function decodeCharge(r){
+    const g = n => (r>>n)&1, stage = (r>>2)&3;
+    return { sw:g(6), night:g(5), overT:g(4), stage, fault:g(1), charging:g(0), stageText:CHG_STAGE[stage] };
+}
+function decodeInverter(r){
+    const inp = (r>>14)&3, ld = (r>>12)&3, sc = (r>>11)&1, fl = (r>>1)&1;
+    return { inp, ld, sc, fl, inpText:INV_INPUT[inp], ldText:INV_LOAD[ld], ok: inp===0 && !sc && !fl };
+}
+
+/* ---- Full Slave ID 33 register map (0-99) ---- */
+const V2 = r => `${r} / 100 = ${(r/100).toFixed(2)}`;
+const HEX = r => h4(r);
+const BAT_TYPE = ['Lithium','Liquid','GEL','AGM'];
+const FULL_REG_MAP = [
+ {reg:0, src:'MPPT 0x3033 / FC04', label:'MPPT battery status', unit:'', fmt:r=>{const d=decodeBattery(r);return d.ok?'Normal':`Temp: ${d.tText}; Voltage: ${d.vText}`;}},
+ {reg:1, src:'MPPT 0x3034 / FC04', label:'MPPT charge status', unit:'', fmt:r=>{const d=decodeCharge(r);return `${d.stageText}${d.charging?', charging':''}${d.fault?', FAULT':''}`;}},
+ {reg:2, src:'MPPT 0x3035 / FC04', label:'MPPT load status', unit:'', note:'Raw status'},
+ {reg:3, src:'MPPT 0x3036 / FC04', label:'Environment temperature', unit:'\u00b0C', fmt:r=>`${s16(r)} / 100 = ${(s16(r)/100).toFixed(2)}`},
+ {reg:4, src:'MPPT 0x3046 / FC04', label:'MPPT battery voltage', unit:'V', fmt:V2},
+ {reg:5, src:'MPPT 0x3047 / FC04', label:'MPPT battery current', unit:'A', fmt:r=>`${s16(r)} / 100 = ${(s16(r)/100).toFixed(2)}`},
+ {reg:6, src:'MPPT 0x3048 / FC04', label:'Battery power low word', unit:'', note:'POWER /100: 32-bit pair with reg 7; low word first'},
+ {reg:7, src:'MPPT 0x3049 / FC04', label:'Battery power high word', unit:'', note:'POWER /100: 32-bit pair with reg 6'},
+ {reg:8, src:'MPPT 0x304A / FC04', label:'MPPT load voltage', unit:'V', fmt:V2},
+ {reg:9, src:'MPPT 0x304E / FC04', label:'PV voltage', unit:'V', fmt:V2},
+ {reg:10,src:'MPPT 0x304F / FC04', label:'PV current', unit:'A', fmt:V2},
+ {reg:11,src:'MPPT 0x3050 / FC04', label:'PV generation power LOW word', unit:'', note:'POWER /100: 32-bit pair with reg 12; low word first'},
+ {reg:12,src:'MPPT 0x3051 / FC04', label:'PV generation power HIGH word', unit:'', note:'POWER /100: 32-bit pair with reg 11'},
+ {reg:13,src:'Inverter 0x3108 / FC04', label:'Inverter battery voltage', unit:''},
+ {reg:14,src:'Inverter 0x310C / FC04', label:'Inverter AC output voltage', unit:'', fmt:r=>`${r} / 100 = ${(r/100).toFixed(2)} V (only if ×100 confirmed)`, note:'Scaling not confirmed'},
+ {reg:15,src:'Inverter 0x310D / FC04', label:'Inverter AC output current', unit:'', fmt:r=>`${r} / 100 = ${(r/100).toFixed(2)} A`, note:'Scaling not confirmed'},
+ {reg:16,src:'Inverter 0x310E / FC04', label:'Inverter output power low word', unit:'', note:'POWER /100: 32-bit pair with reg 17; low word first'},
+ {reg:17,src:'Inverter 0x310F / FC04', label:'Inverter output power high word', unit:'', note:'POWER /100: 32-bit pair with reg 16'},
+ {reg:18,src:'Inverter 0x3112 / FC04', label:'Inverter heatsink temperature', unit:'', fmt:r=>`${s16(r)} / 100 = ${(s16(r)/100).toFixed(2)} °C`, note:'Scaling not confirmed'},
+ {reg:19,src:'Inverter 0x3202 / FC04', label:'Inverter status bits', unit:'', fmt:r=>{const d=decodeInverter(r);return d.ok?`Input ${d.inpText}; ${d.ldText}`:`Input ${d.inpText}; ${d.ldText}${d.sc?'; SHORT CIRCUIT':''}${d.fl?'; FAULT':''}`;}},
+ {reg:20,src:'Inverter 0x3115 / FC04', label:'Inverter electric energy', unit:'', fmt:r=>`${r} / 100 = ${(r/100).toFixed(2)}`, note:'Scaling not confirmed'},
+ {reg:21,src:'Gateway', label:'Gateway status flags', unit:'', fmt:HEX, note:'Bitfield – see firmware'},
+ {reg:22,src:'Gateway', label:'MPPT data age', unit:'s'},
+ {reg:23,src:'Gateway', label:'Inverter data age', unit:'s'},
+ {reg:24,src:'Gateway', label:'MPPT good responses', unit:''},
+ {reg:25,src:'Gateway', label:'MPPT failed requests', unit:''},
+ {reg:26,src:'Gateway', label:'Inverter good responses', unit:''},
+ {reg:27,src:'Gateway', label:'Inverter failed requests', unit:''},
+ {reg:28,src:'Gateway', label:'MPPT last error', unit:'', note:'Raw MB_Result_t'},
+ {reg:29,src:'Gateway', label:'Inverter last error', unit:'', note:'Raw MB_Result_t'},
+ {reg:30,src:'Gateway', label:'Gateway Slave ID', unit:'', rw:true},
+ {reg:31,src:'MPPT 0x3039 / FC04', label:'Fully charged times', unit:'times'},
+ {reg:32,src:'MPPT 0x3052 / FC04', label:'Charging capacity today', unit:'kWh', fmt:V2},
+ {reg:33,src:'MPPT 0x30A8 / FC04', label:'Highest battery voltage today', unit:'V', fmt:V2},
+ {reg:34,src:'MPPT 0x30A9 / FC04', label:'Lowest battery voltage today', unit:'V', fmt:V2},
+ {reg:35,src:'MPPT 0x30E5 / FC04', label:'Highest battery voltage 60 days ago', unit:'V', fmt:V2},
+ {reg:36,src:'MPPT 0x3121 / FC04', label:'Lowest battery voltage 60 days ago', unit:'V', fmt:V2},
+ {reg:37,src:'MPPT 0x902B / FC03', label:'Load mode', unit:'', fmt:r=>LOAD_MODES[r]||`Mode ${r}`},
+ {reg:38,src:'MPPT 0x2000 / FC02', label:'MPPT over-temperature', unit:'', fmt:r=>r===1?'Over-temperature':'No over-temperature'},
+ {reg:39,src:'MPPT 0x200C / FC02', label:'Day/Night', unit:'', fmt:r=>r===1?'Night':'Day'},
+ {reg:40,src:'Calculated', label:'Calculated charging efficiency', unit:'%', fmt:V2},
+ {reg:41,src:'MPPT 0x9021 / FC03', label:'Battery type', unit:'', fmt:r=>BAT_TYPE[r]||`Type ${r}`, rw:true},
+ {reg:42,src:'MPPT 0x9022 / FC03', label:'Low voltage protection', unit:'V', fmt:V2, rw:true},
+ {reg:43,src:'MPPT 0x9023 / FC03', label:'Low voltage recovery', unit:'V', fmt:V2, rw:true},
+ {reg:44,src:'MPPT 0x9028 / FC03', label:'Charge target voltage', unit:'V', fmt:V2, rw:true},
+ {reg:45,src:'MPPT 0x9029 / FC03', label:'Charge recovery voltage', unit:'V', fmt:V2, rw:true},
+ {reg:46,src:'MPPT 0x902B / FC03', label:'Load mode configuration', unit:'', fmt:r=>LOAD_MODES[r]||`Mode ${r}`, rw:true},
+ {reg:47,src:'MPPT 0x903C / FC03', label:'Dark voltage threshold', unit:'V', fmt:V2, rw:true},
+ {reg:48,src:'MPPT 0x903D / FC03', label:'Day/night delay', unit:'min', rw:true},
+ {reg:49,src:'MPPT 0x9069 / FC03', label:'Maximum charging current', unit:'A', fmt:V2, rw:true},
+ {reg:50,src:'MPPT 0x906A / FC03', label:'Over-temperature protection', unit:'', note:'0xFFFF = disabled/unverified'},
+ {reg:51,src:'Gateway', label:'MPPT fresh mask', unit:'', fmt:r=>r===0x07FF?`${HEX(r)} – all 11 MPPT blocks fresh`:HEX(r)},
+ {reg:52,src:'Gateway PB0', label:'Fan status', unit:'', fmt:r=>r===1?'ON':'OFF'}
+];
+FULL_REG_MAP.push({ reg:53, src:'Gateway reserved', label:'Reserved / dummy', unit:'', dummy:true });
+FULL_REG_MAP.push({ reg:54, src:'Calculated', label:'Calculated inverter AC output power', unit:'W', fmt:V2 });
+for (let i = 55; i <= 99; i++) FULL_REG_MAP.push({ reg:i, src:'Gateway reserved', label:'Reserved / dummy', unit:'', dummy:true });
+const REG_BY_NUM = Object.fromEntries(FULL_REG_MAP.map(m => [m.reg, m]));
+
+/* ---- State ---- */
+let allRecords = [], filteredRecords = [];
+let availableIMEIs = new Set();
+let currentFilterIMEI = '';
+let expandedRows = new Set(), expandedTab = {};
+let firstLoad = true, displayMode = 'table';
+let chartInstance = null, currentPage = 1;
+
+/* MODBUS RTU FRAME PARSER */
+function crc16(bytes){
+    let c = 0xFFFF;
+    for (const b of bytes){ c ^= b; for (let i = 0; i < 8; i++) c = (c & 1) ? (c >> 1) ^ 0xA001 : c >> 1; }
+    return c;
+}
+/* Frame: [addr][func][byteCount][data...][CRC_LO][CRC_HI]
+   Registers = (high<<8)|low, first register = reg 0. Bytes beyond the declared
+   length (extra 0xFF words in the log) are ignored; CRC is the last 2 bytes and
+   is verified over header + declared data bytes. */
+function parseRS485(hexStr){
+    if (!hexStr) return null;
+    const bytes = hexStr.trim().split(/\s+/).map(h => parseInt(h,16)).filter(n => !isNaN(n));
+    if (bytes.length < 5) return null;
+    const addr = bytes[0], func = bytes[1], byteCount = bytes[2];
+    const regs = [];
+    for (let i = 0; i < byteCount; i += 2){
+        const hi = bytes[3+i], lo = bytes[4+i];
+        if (hi === undefined || lo === undefined) break;
+        regs.push((hi << 8) | lo);
+    }
+    const expected = 3 + byteCount + 2;
+    const calc = crc16(bytes.slice(0, 3 + byteCount));
+    const recv = bytes[bytes.length-2] | (bytes[bytes.length-1] << 8);
+    const w = n => n.toString(16).padStart(4,'0').toUpperCase();
+    const lohi = n => `${(n&255).toString(16).padStart(2,'0').toUpperCase()} ${(n>>8).toString(16).padStart(2,'0').toUpperCase()}`;
+    return { addr, func, byteCount, regCount:regs.length, regs, totalBytes:bytes.length,
+             extraBytes: Math.max(0, bytes.length - expected), complete: bytes.length >= expected,
+             crcOk: calc === recv, crcHex: lohi(recv), crcCalcHex: lohi(calc) };
+}
+
+/* Invalid register data (0xFFFF) is treated as 0 for every parameter */
+const clean = v => v === INVALID_RAW ? 0 : v;
+function getScaledValue(regs, f){
+    if (!regs) return null;
+    if (f.regs.some(r => regs[r] === undefined)) return null;
+    if (f.type === 's32'){                        // a single 0xFFFF word is valid data here
+        const bad = f.regs.every(r => regs[r] === INVALID_RAW);
+        const raw = bad ? 0 : s32w(regs, f.regs[0], f.regs[1]);
+        return { raw, val: raw / (f.div || 1), invalid:false, wasInvalid:bad };
+    }
+    const wasInvalid = f.regs.some(r => regs[r] === INVALID_RAW);
+    const g = wasInvalid ? regs.map(clean) : regs;
+    if (f.calc){ const v = f.calc(regs); if (v === null) return { raw:0, val:0, invalid:false, wasInvalid, na:true }; const x = v === null ? 0 : v; return { raw:x, val:x, invalid:false, wasInvalid }; }
+    let raw;
+    if (f.type === 'u32') raw = ((g[f.regs[1]] << 16) >>> 0) + g[f.regs[0]];   // low word first
+    else if (f.type === 's16') raw = s16(g[f.regs[0]]);
+    else raw = g[f.regs[0]];
+    const val = f.kind ? raw : raw / (f.div || 1);
+    return { raw, val, invalid:false, wasInvalid };
+}
+
+function fmtVal(f, s){
+    if (!s) return '&mdash;';
+    if (s.na) return '<span class="badge badge-off">N/A</span>';
+    if (s.invalid) return '<span class="badge badge-off" title="0xFFFF - not available / no data">&#10007; Invalid</span>';
+    if (f.kind === 'onoff') return s.raw === 1 ? '<span class="load-on">ON</span>' : '<span class="load-off">OFF</span>';
+    if (f.kind === 'daynight') return s.raw === 1 ? '<span class="badge badge-night">Night</span>' : '<span class="badge badge-day">Day</span>';
+    if (f.kind === 'overtemp') return s.raw === 1 ? '<span class="badge badge-off">Over-temperature</span>' : 'Normal';
+    if (f.kind === 'loadmode') return LOAD_MODES[s.raw] || `Mode ${s.raw}`;
+    if (f.kind === 'battery'){
+        const d = decodeBattery(s.raw);
+        return d.ok ? '<span class="badge badge-on">Normal</span>' : `${d.tText}; ${d.vText}`;
+    }
+    if (f.kind === 'charge'){
+        const d = decodeCharge(s.raw);
+        return `${d.stageText}${d.charging ? ' &middot; Charging' : ''}${d.fault ? ' &middot; FAULT' : ''}${d.overT ? ' &middot; Over-temperature' : ''}`;
+    }
+    if (f.kind === 'inverter'){
+        const d = decodeInverter(s.raw);
+        return `Input ${d.inpText} &middot; ${d.ldText}${d.sc ? ' &middot; Short circuit' : ''}${d.fl ? ' &middot; Fault' : ''}`;
+    }
+    if (f.kind === 'raw') return String(s.raw);
+    const value = Number(s.val).toFixed(f.dec ?? 2);
+    return f.unit ? `${value} <small>${f.unit}</small>` : value;
+}
+
+function fmtDateTime(d){ return d ? new Date(d).toLocaleString('en-IN', { timeZone:'Asia/Kolkata', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true }) : 'N/A'; }
+
+/* DATA FETCH (auto poll every 10 s, re-render only when a new record arrives + manual Refresh button) */
+let fetchBusy = false, lastSig = '';
+const STALE_DATA_MS = 5 * 60 * 1000;   // turn "Last data" red if the newest record is older than this
+function updateLastData(){
+    const el = document.getElementById('lastData'); if (!el) return;
+    const r = allRecords[0];
+    if (!r){ el.textContent = '\u2014'; return; }
+    el.textContent = fmtDateTime(r.updatedAt);
+    el.style.color = (Date.now() - new Date(r.updatedAt).getTime() > STALE_DATA_MS) ? '#dc2626' : '';
+}
+setInterval(updateLastData, 10000);
+async function fetchData(){
+    if (fetchBusy) return;          // never overlap requests
+    fetchBusy = true;
+    try {
+        for (let a = 1; a <= 3; a++){              // a bad response is retried 3 times before any error is shown
+            if (await fetchDataOnce(a === 3) !== false) break;
+            await new Promise(r => setTimeout(r, 2000));
+        }
+    } finally { fetchBusy = false; }
+}
+
+/* ---- Tolerant parsing: a truncated / damaged response must not blank the dashboard ---- */
+const CACHE_KEY = 'maldives485_last_body';
+function safeParseBody(text){
+    try { return { body: JSON.parse(text), partial:false }; } catch {}
+    const cut = text.lastIndexOf('},{');                 // truncated array: keep every complete record
+    if (cut > 0){
+        const head = text.slice(0, cut + 1);
+        for (const tail of [']}', ']', '}]}']){ try { return { body: JSON.parse(head + tail), partial:true }; } catch {} }
+    }
+    return null;
+}
+function parseItemData(d){
+    if (d && typeof d === 'object') return d;
+    try { return JSON.parse(d); } catch {}
+    /* item.data damaged (e.g. device JSON buffer cut): salvage the fields we need */
+    const str = String(d || '');
+    const g = k => { const m = new RegExp('"' + k + '"\\s*:\\s*"([^"]*)').exec(str); return m ? m[1] : undefined; };
+    const raw = g('rs485_raw_data'); if (!raw) return null;
+    const csq = /"net_csq"\s*:\s*(-?\d+)/.exec(str);
+    return { project:g('project'), imei:g('imei'), rs485_raw_data:raw, net_csq: csq ? +csq[1] : undefined };
+}
+function loadCache(){ try { return localStorage.getItem(CACHE_KEY); } catch { return null; } }
+function saveCache(t){ try { if (t.length < 2000000) localStorage.setItem(CACHE_KEY, t); } catch {} }
+
+async function fetchDataOnce(finalAttempt, injectedText){
+    const loading = document.getElementById('loading'), errorEl = document.getElementById('error');
+    const noData = document.getElementById('noData'), table = document.getElementById('dataTable');
+    if (firstLoad){ loading.style.display='block'; table.style.display='none'; }
+    errorEl.style.display='none'; noData.style.display='none';
+
+    try {
+        let text;
+        if (injectedText !== undefined) text = injectedText;
+        else {
+            const res = await fetch(API_URL, { method:'GET', mode:'cors', cache:'no-store', signal: AbortSignal.timeout(90000), headers:{ 'Accept':'application/json' } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            text = await res.text();
+        }
+        const parsed = safeParseBody(text);
+        if (!parsed){
+            console.warn('Invalid JSON response, first 300 chars:', text.slice(0,300));
+            throw new Error(`Invalid JSON response (${text.length} bytes received: "${text.slice(0,60).replace(/\s+/g,' ')}")`);
+        }
+        const body = parsed.body;
+
+        // The deployed FastAPI backend returns already-parsed telemetry records.
+        // Keep compatibility with the older SPRMS response shape as a fallback.
+        const arr = Array.isArray(body) ? body
+            : body && Array.isArray(body.data) ? body.data
+            : body && Array.isArray(body.items) ? body.items
+            : body && Array.isArray(body.records) ? body.records
+            : (body ? [body] : []);
+        const recs = []; const imeis = new Set();
+
+        arr.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            let p = item;
+            let frame = item.frame && Array.isArray(item.frame.regs) ? item.frame : null;
+
+            // Older source records wrap device information inside item.data.
+            if (!frame && item.data) {
+                p = parseItemData(item.data);
+                if (!p) return;
+                if (p.rs485_raw_data) frame = parseRS485(p.rs485_raw_data);
+            }
+            // Accept raw records too, but prefer the backend's parsed frame.
+            if (!frame && (item.rawHex || p.rs485_raw_data)) {
+                frame = parseRS485(item.rawHex || p.rs485_raw_data);
+            }
+            if (!frame || !Array.isArray(frame.regs)) return;
+
+            const project = p.project || item.project;
+            if (project && project !== PROJECT_FILTER) return;
+            const imei = p.imei || item.imei || 'N/A';
+            const updatedAt = item.updatedAt || item.updated_at || p.updatedAt || p.updated_at;
+            if (!updatedAt) return;
+            imeis.add(imei);
+            recs.push({
+                id: item.id ?? p.id,
+                imei,
+                project: project || PROJECT_FILTER,
+                netCsq: item.netCsq ?? item.net_csq ?? p.net_csq,
+                rawHex: item.rawHex || p.rs485_raw_data || '',
+                frame,
+                updatedAt,
+                // Preserve backend-decoded values for any fields not represented in older frames.
+                ...Object.fromEntries(['batV','batA','batP','pvV','pvA','genP','loadV','envT','hiV','loV','chgKwh','eff','dEff','invV','invA','acP','heatT','overT','dayN','fan','batSt','chgSt','loadSt','invSt','loadMd'].map(k => [k, item[k] ?? p[k]]).filter(([,v]) => v !== undefined))
+            });
+        });
+
+        if (recs.length === 0){
+            loading.style.display='none'; table.style.display='none';
+            noData.style.display='block';
+            noData.textContent = `No ${PROJECT_FILTER} records found. Total records fetched: ${arr.length}`;
+            renderLoadStatusBar();
+            if (!allRecords.length) renderDashboard();
+            showFetchAlert(noData.textContent);
+            return;
+        }
+
+        recs.sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        const sig = recs.length + '|' + recs.slice(0,10).map(r => r.id + '@' + r.updatedAt).join(',');
+        if (sig === lastSig && !firstLoad){      // nothing new yet: keep screen as is
+            loading.style.display='none';
+            showFetchAlert('');
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata' });
+            updateLastData();
+            return;
+        }
+        lastSig = sig;
+        allRecords = recs; availableIMEIs = imeis;
+        updateIMEIDropdown();
+        applyIMEIFilter(true);
+
+        loading.style.display='none'; table.style.display='table';
+        firstLoad = false;
+        if (injectedText !== undefined) showFetchAlert('Server not reachable - showing last saved data.');
+        else if (parsed.partial) showFetchAlert('Response was cut short - showing the complete records received.');
+        else { showFetchAlert(''); saveCache(text); }
+        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata' });
+        updateLastData();
+    } catch(err){
+        if (!finalAttempt && injectedText === undefined) return false;   // silent retry
+        if (injectedText === undefined && !allRecords.length){          // nothing on screen: fall back to last saved data
+            const c = loadCache();
+            if (c){ await fetchDataOnce(true, c); return; }
+        }
+        loading.style.display='none';
+        errorEl.style.display='block';
+        errorEl.textContent = `Error: ${err.message}`;
+        if (!allRecords.length) renderDashboard();
+        showFetchAlert(errorEl.textContent);
+    }
+}
+
+function updateIMEIDropdown(){
+    const sel = document.getElementById('imeiSelect'), cur = sel.value;
+    sel.innerHTML = '<option value="">All Devices</option>';
+    Array.from(availableIMEIs).sort().forEach(i => { const o = document.createElement('option'); o.value = o.textContent = i; sel.appendChild(o); });
+    if (cur && availableIMEIs.has(cur)) sel.value = cur;
+}
+
+let dateFrom = '', dateTo = '', quickMode = 'all', liveRecords = [];
+const pad2 = n => String(n).padStart(2,'0');
+const localISO = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+function setQuickDate(m){
+    const t = new Date(), y = new Date(); y.setDate(y.getDate() - 1);
+    const mo = new Date(); mo.setMonth(mo.getMonth() - 1);
+    quickMode = m;
+    if (m === 'today'){ dateFrom = dateTo = localISO(t); }
+    else if (m === 'yesterday'){ dateFrom = dateTo = localISO(y); }
+    else if (m === 'month'){ dateFrom = localISO(mo); dateTo = localISO(t); }
+    else { dateFrom = dateTo = ''; }
+    document.getElementById('dateFrom').value = dateFrom;
+    document.getElementById('dateTo').value = dateTo;
+    expandedRows.clear(); applyIMEIFilter();
+}
+function onDateInput(){
+    dateFrom = document.getElementById('dateFrom').value;
+    dateTo = document.getElementById('dateTo').value;
+    if (dateFrom && dateTo && dateFrom > dateTo){ const x = dateFrom; dateFrom = dateTo; dateTo = x;
+        document.getElementById('dateFrom').value = dateFrom; document.getElementById('dateTo').value = dateTo; }
+    const t = localISO(new Date()), y = new Date(); y.setDate(y.getDate() - 1);
+    quickMode = (!dateFrom && !dateTo) ? 'all' : (dateFrom === t && dateTo === t) ? 'today' : (dateFrom === localISO(y) && dateTo === localISO(y)) ? 'yesterday' : 'custom';
+    expandedRows.clear(); applyIMEIFilter();
+}
+function inDateRange(r){
+    if (!dateFrom && !dateTo) return true;
+    const t = new Date(r.updatedAt).getTime();
+    if (isNaN(t)) return false;
+    if (dateFrom && t < new Date(dateFrom + 'T00:00:00').getTime()) return false;
+    if (dateTo && t > new Date(dateTo + 'T23:59:59.999').getTime()) return false;
+    return true;
+}
+function periodText(){
+    if (!dateFrom && !dateTo) return 'All available data';
+    if (dateFrom === dateTo) return dateFrom;
+    return `${dateFrom || '...'} to ${dateTo || '...'}`;
+}
+function updateDateUI(){
+    ['today','yesterday','month','all'].forEach(k => { const b = document.getElementById('qd' + k[0].toUpperCase() + k.slice(1)); if (b) b.classList.toggle('active', quickMode === k); });
+    const i = document.getElementById('dateInfo');
+    if (i) i.textContent = `${filteredRecords.length} record(s) \u00b7 ${periodText()}`;
+}
+function applyIMEIFilter(keepPage){
+    liveRecords = (currentFilterIMEI ? allRecords.filter(r => r.imei && r.imei.includes(currentFilterIMEI)) : [...allRecords])
+        .sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    filteredRecords = liveRecords.filter(inDateRange);
+    updateDateUI();
+    if (keepPage === true) currentPage = Math.min(currentPage, totalPages()); else currentPage = 1;
+    renderTable();
+    renderLoadStatusBar();
+    renderDashboard();
+    if (displayMode === 'graph') renderChart();
+}
+
+function filterByIMEI(){
+    currentFilterIMEI = document.getElementById('imeiSelect').value;
+    document.getElementById('imeiInput').value = '';
+    expandedRows.clear(); applyIMEIFilter();
+}
+function filterByManualIMEI(){
+    currentFilterIMEI = document.getElementById('imeiInput').value.trim();
+    document.getElementById('imeiSelect').value = '';
+    expandedRows.clear(); applyIMEIFilter();
+}
+
+/* GATEWAY HEALTH BAR (latest record of selected / first device) */
+function fmtAge(v){ return v === undefined ? '&mdash;' : v === INVALID_RAW ? 'Never received' : v + ' s ago'; }
+function renderLoadStatusBar(){
+    const bar = document.getElementById('loadStatusBar');
+    const c = filteredRecords.length ? filteredRecords : allRecords;
+    if (!c.length){ bar.innerHTML = '<div class="lsb-empty">Gateway health will appear once data loads.</div>'; return; }
+    const rec = c[0], g = rec.frame.regs;
+    const okMask = g[51] === 0x07FF;
+    bar.innerHTML = `
+        <div class="lsb-card lsb-current"><div class="lsb-label">Device (Slave ID)</div>
+            <div class="lsb-value">${rec.imei}</div><div class="lsb-sub">Slave ${rec.frame.addr} (0x${rec.frame.addr.toString(16).toUpperCase()}) &middot; ${fmtDateTime(rec.updatedAt)}</div></div>
+        <div class="lsb-card ${g[22] !== undefined && g[22] !== INVALID_RAW && g[22] < 20 ? 'lsb-on' : 'lsb-off'}"><div class="lsb-label">MPPT Data Age</div>
+            <div class="lsb-value">${fmtAge(g[22])}</div><div class="lsb-sub">Good ${g[24] ?? '&mdash;'} &middot; Failed ${g[25] ?? '&mdash;'}</div></div>
+        <div class="lsb-card ${g[23] !== undefined && g[23] !== INVALID_RAW && g[23] < 20 ? 'lsb-on' : 'lsb-off'}"><div class="lsb-label">Inverter Data Age</div>
+            <div class="lsb-value">${fmtAge(g[23])}</div><div class="lsb-sub">Good ${g[26] ?? '&mdash;'} &middot; Failed ${g[27] ?? '&mdash;'}</div></div>
+        <div class="lsb-card ${okMask ? 'lsb-on' : 'lsb-off'}"><div class="lsb-label">MPPT Fresh Mask</div>
+            <div class="lsb-value">${g[51] !== undefined ? h4(g[51]) : '&mdash;'}</div><div class="lsb-sub">${okMask ? 'All 11 blocks fresh' : '0x07FF = all fresh'}</div></div>`;
+}
+
+/* FRONT DASHBOARD  (Day / Night decided ONLY by Gateway Register 39) */
+const DAY_CARDS = [
+    ['pvV','PV Voltage','&#9728;&#65039;'], ['pvA','PV Current','&#9728;&#65039;'], ['genP','PV Generation Power','&#9889;'],
+    ['batV','Battery Voltage','&#128267;'], ['batA','Battery Current','&#128267;'], ['batP','Battery Power','&#128267;'],
+    ['eff','Charging Efficiency','&#128200;'], ['envT','Environment Temperature','&#127777;&#65039;'],
+    ['overT','MPPT Over Temperature','&#128293;'], ['heatT','Inverter Heatsink Temperature','&#127777;&#65039;'], ['fan','Fan Status','&#127744;']
+];
+const NIGHT_CARDS = [
+    ['batV','Battery Voltage','&#128267;'], ['batA','Battery Current','&#128267;'], ['batP','Battery Power','&#128267;'],
+    ['invV','Inverter AC Voltage','&#128268;'], ['invA','Inverter AC Current','&#128268;'], ['acP','Calculated AC Output Power','&#9889;'],
+    ['dEff','Discharging Efficiency','&#128201;'], ['heatT','Inverter Heatsink Temperature','&#127777;&#65039;'],
+    ['loadSt','Load Status','&#128161;'], ['loadV','Load Voltage','&#128268;']
+];
+const TODAY_CARDS = [['hiV','Highest Battery Voltage Today','&#11014;&#65039;'], ['loV','Lowest Battery Voltage Today','&#11015;&#65039;'], ['chgKwh','Charging Capacity Today','&#128267;']];
+
+const fieldByKey = k => FIELDS.find(f => f.key === k);
+const dnValue = rec => { const v = rec.frame.regs[39]; return v === 0 || v === 1 ? v : null; };
+
+function paramCard([key, label, icon], regs, stale){
+    const f = fieldByKey(key), s = getScaledValue(regs, f);
+    let cls = '', val, note = 'Reg ' + f.regs.join(' + '), text = false;
+    if (!s || (s.wasInvalid && f.kind)){ val = 'Unavailable'; cls = 'idle'; text = true; }
+    else if (s.na){ val = 'N/A'; cls = 'idle'; text = true; note += ' &middot; not discharging or data inconsistent'; }
+    else if (f.kind === 'overtemp'){ text = true; const hot = s.raw === 1; val = hot ? '&#9888; OVER-TEMP' : (s.raw === 0 ? '&#10003; Normal' : 'Code ' + s.raw); cls = hot ? 'bad' : (s.raw === 0 ? 'ok' : 'idle'); }
+    else if (f.kind === 'onoff'){ text = true; val = s.raw === 1 ? 'ON' : (s.raw === 0 ? 'OFF' : 'Code ' + s.raw); cls = s.raw === 1 ? 'ok' : 'idle'; }
+    else if (f.kind === 'raw'){ text = true; val = `${s.raw} <small>${h4(s.raw)}</small>`; note += ' &middot; raw status value'; }
+    else {
+        val = `${s.val.toFixed(f.dec)}<small>${f.unit}</small>`;
+        if (s.wasInvalid){ cls = 'idle'; note += ' &middot; &#9888; 0xFFFF received, shown as 0'; }
+        if (f.star) note += ' &middot; scaling not confirmed';
+    }
+    return `<div class="pc ${cls} ${stale?'stale-card':''}" data-key="${key}">
+        <div class="pc-top"><div class="lbl">${label}</div><div class="pc-icon">${icon}</div></div>
+        <div class="pc-val ${text?'text':''}">${val}</div><div class="sub">${note}</div></div>`;
+}
+
+function statusCard(key, label, icon, regs, stale){
+    const f = fieldByKey(key), s = getScaledValue(regs, f);
+    let cls = 'idle', val = 'Unavailable', sub = '';
+    if (s && !s.wasInvalid){
+        const r = s.raw; sub = `Reg ${f.regs[0]} &middot; ${h4(r)}`;
+        if (key === 'batSt'){ const d = decodeBattery(r); cls = d.ok ? 'ok' : 'bad'; val = d.ok ? 'Normal' : [d.t ? d.tText : '', d.v ? d.vText : ''].filter(Boolean).join(' / '); }
+        else if (key === 'chgSt'){ const d = decodeCharge(r); const bad = d.fault || d.overT; cls = bad ? 'bad' : (d.charging ? 'ok' : 'idle'); val = d.stageText + (d.charging ? ' &middot; Charging' : '') + (d.fault ? ' &middot; FAULT' : '') + (d.overT ? ' &middot; Over-temperature' : ''); }
+        else if (key === 'invSt'){ const d = decodeInverter(r); cls = d.ok && d.ld !== 3 ? 'ok' : 'bad'; val = `Input ${d.inpText} &middot; ${d.ldText}` + (d.sc ? ' &middot; SHORT CIRCUIT' : '') + (d.fl ? ' &middot; FAULT' : ''); }
+        else { cls = 'info-c'; val = LOAD_MODES[r] || `Mode ${r}`; }
+    }
+    return `<td class="${cls}" data-key="${key}" title="${sub}">${val}</td>`;
+}
+
+function renderDashboard(){
+    const $ = id => document.getElementById(id);
+    const rec = liveRecords[0];
+    const banner = (cls, icon, title, sub) => { $('dayNight').className = 'dn ' + cls; $('dayNight').innerHTML = `<div class="dn-icon">${icon}</div><div><div class="dn-title">${title}</div><div class="dn-sub">${sub}</div></div>`; };
+    const mode = m => { document.body.classList.toggle('mode-day', m === 0); document.body.classList.toggle('mode-night', m === 1); };
+    if (!rec){
+        mode(null);
+        $('deviceInfo').innerHTML = '<div class="empty">No data for selected device.</div>';
+        banner('na','&#10067;','DAY/NIGHT STATUS UNAVAILABLE','No record available');
+        $('statusCards').innerHTML = '';
+        $('liveTitle').textContent = 'Main Live Parameters';
+        return;
+    }
+    const regs = rec.frame.regs, a = rec.frame.addr;
+    const info = (l, v, sub) => `<div class="info"><div class="lbl">${l}</div><div class="info-val">${v}</div><div class="sub">${sub}</div></div>`;
+    $('deviceInfo').innerHTML =
+    info('&#128241; IMEI', rec.imei, currentFilterIMEI ? 'Selected device' : (availableIMEIs.size > 1 ? 'Most recently updated device' : 'Device')) +
+    info('&#128337; Date &amp; Time', fmtDateTime(rec.updatedAt), `Signal (CSQ): ${rec.netCsq !== undefined ? rec.netCsq : 'N/A'}`);
+    const ST = [['batSt','Battery Status','&#128267;'], ['chgSt','Charge Status','&#9889;'], ['invSt','Inverter Status','&#128268;'], ['loadMd','Load Mode','&#128161;']];
+    $('statusCards').innerHTML = `<thead><tr>${ST.map(c => `<th>${c[2]} ${c[1]}</th>`).join('')}</tr></thead><tbody><tr>${ST.map(c => statusCard(c[0], c[1], c[2], regs, false)).join('')}</tr></tbody>`;
+
+    /* Register 39 missing / invalid: fall back to the last valid record of the SAME device, marked stale */
+    let dn = dnValue(rec), src = rec, stale = false;
+    if (dn === null){
+        const prev = liveRecords.find(r => r.imei === rec.imei && dnValue(r) !== null);
+        if (prev){ src = prev; dn = dnValue(prev); stale = true; }
+    }
+    mode(stale ? null : dn);
+    if (dn === null) banner('na','&#10067;','DAY/NIGHT STATUS UNAVAILABLE','Register 39 is missing or invalid (0xFFFF)');
+    else if (stale) banner('na stale','&#9888;&#65039;','DAY/NIGHT STATUS UNAVAILABLE', `STALE: showing last valid ${dn ? 'NIGHT' : 'DAY'} display from ${fmtDateTime(src.updatedAt)}`);
+    else if (dn === 0) banner('day','&#9728;&#65039;','DAY MODE','Gateway Register 39 = 0 &middot; Solar charging view');
+    else banner('night','&#127769;','NIGHT MODE','Gateway Register 39 = 1 &middot; Inverter and load view');
+
+    $('liveTitle').textContent = dn === null ? 'Live Parameters' : `${dn ? 'Night' : 'Day'} Parameters${stale ? ' (STALE)' : ''}`;
+}
+
+/* Mode shown on the front: latest record's Register 39, else last valid one of the same device */
+function currentMode(){
+    const rec = liveRecords[0];
+    if (!rec) return null;
+    const src = liveRecords.find(r => r.imei === rec.imei && dnValue(r) !== null);
+    return src ? dnValue(src) : null;
+}
+function frontFields(){
+    const m = currentMode();
+    return (m === 0 ? DAY_CARDS : m === 1 ? NIGHT_CARDS : []).map(([k, label]) => ({ ...fieldByKey(k), label }));
+}
+
+function showFetchAlert(msg){
+    const el = document.getElementById('fetchAlert');
+    el.style.display = msg ? 'block' : 'none';
+    el.textContent = msg ? `⚠ ${msg}${allRecords.length ? ' – values on screen are STALE (last successful update).' : ''}` : '';
+}
+
+/* PAGINATION */
+const totalPages = () => Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
+function goToPage(p){
+    p = Math.min(Math.max(1, p), totalPages());
+    currentPage = p; expandedRows.clear(); renderTable();
+    document.getElementById('tableWrapper').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+const nextPage = () => goToPage(currentPage + 1);
+const prevPage = () => goToPage(currentPage - 1);
+function jumpToPage(){ const v = parseInt(document.getElementById('pageJumpInput').value, 10); if (!isNaN(v)) goToPage(v); }
+
+function renderPaginationControls(){
+    let bar = document.getElementById('paginationBar');
+    if (!bar){
+        bar = document.createElement('div'); bar.id = 'paginationBar'; bar.className = 'pagination-bar';
+        document.getElementById('tableWrapper').insertAdjacentElement('afterend', bar);
+    }
+    const total = filteredRecords.length, tp = totalPages();
+    const s = total ? (currentPage-1)*PAGE_SIZE + 1 : 0, e = Math.min(currentPage*PAGE_SIZE, total);
+    bar.innerHTML = `
+        <span class="pagination-info">Showing <strong>${s}&ndash;${e}</strong> of <strong>${total}</strong> records</span>
+        <div class="pagination-controls">
+            <button class="page-btn" onclick="goToPage(1)" ${currentPage===1?'disabled':''}>&#171; First</button>
+            <button class="page-btn" onclick="prevPage()" ${currentPage===1?'disabled':''}>&#8249; Prev</button>
+            <span class="page-indicator">Page <input type="number" id="pageJumpInput" value="${currentPage}" min="1" max="${tp}" onchange="jumpToPage()"> of ${tp}</span>
+            <button class="page-btn" onclick="nextPage()" ${currentPage===tp?'disabled':''}>Next &#8250;</button>
+            <button class="page-btn" onclick="goToPage(${tp})" ${currentPage===tp?'disabled':''}>Last &#187;</button>
+        </div>`;
+}
+
+/* TABLE */
+function renderTable(){
+    const cols = frontFields();
+    document.getElementById('tableHeadRow').innerHTML =
+        ['IMEI','Date &amp; Time', ...cols.map(f => f.label + (f.star ? ' <span class="star" title="Scaling not confirmed in register map">*</span>' : '')), 'Actions'].map(h => `<th>${h}</th>`).join('');
+    const tbody = document.getElementById('tableBody'), table = document.getElementById('dataTable'), noData = document.getElementById('noData');
+
+    if (!filteredRecords.length){
+        table.style.display='none'; noData.style.display='block'; noData.textContent='No data for selected filter';
+        const b = document.getElementById('paginationBar'); if (b) b.innerHTML = '';
+        return;
+    }
+    table.style.display='table'; noData.style.display='none'; tbody.innerHTML = '';
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+    filteredRecords.slice(start, start + PAGE_SIZE).forEach((rec, li) => {
+        const index = start + li, regs = rec.frame.regs;
+        const cells = cols.map(f => `<td>${fmtVal(f, getScaledValue(regs, f))}</td>`).join('');
+        const row = document.createElement('tr');
+        row.innerHTML = `<td><strong>${rec.imei}</strong></td><td>${fmtDateTime(rec.updatedAt)}</td>${cells}
+            <td><button class="expand-btn" onclick="toggleExpand(${index})">&#128202; View All</button></td>`;
+        tbody.appendChild(row);
+
+        const ex = document.createElement('tr');
+        ex.className = 'expanded-row';
+        ex.innerHTML = `<td colspan="${cols.length+3}"><div class="expanded-content" id="content-${index}">${renderExpandedContent(rec, index)}</div></td>`;
+        tbody.appendChild(ex);
+        if (expandedRows.has(index)) document.getElementById(`content-${index}`).classList.add('show');
+    });
+    renderPaginationControls();
+}
+
+function bitTables(regs){
+    const hasV = i => regs[i] !== undefined && regs[i] !== INVALID_RAW;
+    let h = '';
+    if (hasV(0)){
+        const r = regs[0], d = decodeBattery(r);
+        h += `<div class="bit-title">Battery Status &mdash; Gateway Register 0 &middot; RX ${h4(r)} (${bin(r,16)})</div>
+        <table class="bit-table"><thead><tr><th>Bit</th><th>Meaning</th><th>RX value</th><th>Decoded status</th></tr></thead><tbody>
+        <tr><td>D7&ndash;D4</td><td>Battery temperature status</td><td>0x${d.t.toString(16).toUpperCase()} (${bin(d.t,4)})</td><td>${d.tText}</td></tr>
+        <tr><td>D3&ndash;D0</td><td>Battery voltage status</td><td>0x${d.v.toString(16).toUpperCase()} (${bin(d.v,4)})</td><td>${d.vText}</td></tr></tbody></table>`;
+    }
+    if (hasV(1)){
+        const r = regs[1], d = decodeCharge(r);
+        h += `<div class="bit-title">Charge Status &mdash; Gateway Register 1 &middot; RX ${h4(r)} (${bin(r,16)})</div>
+        <table class="bit-table"><thead><tr><th>Bit</th><th>Meaning</th><th>RX bit value</th><th>Decoded status</th></tr></thead><tbody>
+        <tr><td>D7</td><td>Not defined in reference</td><td>${(r>>7)&1}</td><td>Not decoded</td></tr>
+        <tr><td>D6</td><td>Charging switch (0 = normally charged, 1 = manually closed)</td><td>${d.sw}</td><td>${d.sw?'Manually closed':'Normally charged'}</td></tr>
+        <tr><td>D5</td><td>Day / Night (0 = Day, 1 = Night)</td><td>${d.night}</td><td>${d.night?'Night':'Day'}</td></tr>
+        <tr><td>D4</td><td>Charge over-temperature (1 = over-temperature)</td><td>${d.overT}</td><td>${d.overT?'Over-temperature':'Normal \u2013 no charge over-temperature indicated'}</td></tr>
+        <tr><td>D3&ndash;D2</td><td>Charging stage (00 Not charging, 01 Float, 10 Boost, 11 Equal)</td><td>${bin(d.stage,2)} (${d.stage})</td><td>${d.stageText}</td></tr>
+        <tr><td>D1</td><td>Charge fault (1 = fault)</td><td>${d.fault}</td><td>${d.fault?'FAULT':'Normal \u2013 no charge fault indicated'}</td></tr>
+        <tr><td>D0</td><td>Charging (1 = charging, 0 = not charging)</td><td>${d.charging}</td><td>${d.charging?'Charging':'Not charging'}</td></tr></tbody></table>`;
+    }
+    if (hasV(19)){
+        const r = regs[19], d = decodeInverter(r);
+        h += `<div class="bit-title">Inverter Status &mdash; Gateway Register 19 &middot; RX ${h4(r)} (${bin(r,16)})</div>
+        <table class="bit-table"><thead><tr><th>Bit</th><th>Description</th><th>RX value</th><th>Meaning</th></tr></thead><tbody>
+        <tr><td>D15&ndash;D14</td><td>Input power status</td><td>${bin(d.inp,2)}</td><td>${d.inpText}</td></tr>
+        <tr><td>D13&ndash;D12</td><td>Output load status</td><td>${bin(d.ld,2)}</td><td>${d.ldText}</td></tr>
+        <tr><td>D11</td><td>Short circuit</td><td>${d.sc}</td><td>${d.sc?'SHORT CIRCUIT':'Not indicated'}</td></tr>
+        <tr><td>D1</td><td>Fault status</td><td>${d.fl}</td><td>${d.fl?'FAULT':'Normal \u2013 no fault indicated'}</td></tr></tbody></table>
+        <div class="settings-note" style="font-size:.7em;color:#868e96;">Only bits defined in the reference are decoded; undefined bits are not assigned meanings.</div>`;
+    }
+    return h || '<div class="no-data">No status registers available.</div>';
+}
+
+/* Decoded cloud JSON (structure follows the report's "Cloud JSON example") */
+function buildCloudJson(rec){
+    const g = rec.frame.regs, ok = i => g[i] !== undefined && g[i] !== INVALID_RAW;
+    const fld = key => { const f = FIELDS.find(x => x.key === key); const sc = getScaledValue(g, f); return sc && !sc.invalid ? Number(sc.val.toFixed(f.dec)) : null; };
+    const raw = i => ok(i) ? g[i] : null;
+    const dv = (i, d=100) => ok(i) ? Number((g[i]/d).toFixed(2)) : null;
+    return {
+        imei: rec.imei,
+        timestamp: rec.updatedAt,
+        slave_id: rec.frame.addr,
+        crc_ok: rec.frame.crcOk,
+        mppt: {
+            battery_status_raw: raw(0), charge_status_raw: raw(1), load_status_raw: raw(2),
+            environment_temperature_c: fld('envT'),
+            battery_voltage_v: fld('batV'), battery_current_a: fld('batA'), battery_power_w: fld('batP'),
+            load_voltage_v: fld('loadV'), pv_voltage_v: fld('pvV'), pv_current_a: fld('pvA'), generation_power_w: fld('genP'),
+            efficiency_pct: fld('eff'), battery_type: raw(41),
+            low_voltage_protection_v: dv(42), low_voltage_recovery_v: dv(43),
+            charge_target_voltage_v: dv(44), charge_recovery_voltage_v: dv(45),
+            maximum_charging_current_a: dv(49)
+        },
+        inverter: {
+            battery_voltage_raw: raw(13),
+            ac_voltage_raw: raw(14), ac_voltage_v: dv(14), ac_voltage_scale_confirmed: false,
+            ac_current_raw: raw(15), ac_current_a: dv(15),
+            calculated_ac_output_power_w: g[54] !== undefined && g[54] !== INVALID_RAW ? g[54] / 100 : null,
+            heatsink_temperature_raw: raw(18), heatsink_temperature_c: ok(18) ? s16(g[18]) / 100 : null,
+            status_raw: raw(19), energy_raw: raw(20)
+        },
+        gateway: {
+            status_flags_raw: raw(21), mppt_data_age_s: raw(22), inverter_data_age_s: raw(23),
+            mppt_good_responses: raw(24), mppt_failed_requests: raw(25),
+            inverter_good_responses: raw(26), inverter_failed_requests: raw(27),
+            mppt_last_error_raw: raw(28), inverter_last_error_raw: raw(29),
+            slave_id: raw(30), mppt_fresh_mask: raw(51), fan_status: raw(52)
+        }
+    };
+}
+function copyJson(index){
+    const el = document.getElementById(`json-${index}`);
+    if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(() => alert('JSON copied'), () => {});
+    else { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+}
+
+function renderExpandedContent(rec, index){
+    const tab = expandedTab[index] || 'key', regs = rec.frame.regs, fr = rec.frame;
+    const crcBadge = fr.crcOk ? `<span class="frame-ok">&#10003; CRC OK (${fr.crcHex})</span>` : `<span class="frame-bad">&#10007; CRC mismatch (rx ${fr.crcHex}, calc ${fr.crcCalcHex})</span>`;
+    let key = `<div class="data-grid">
+        <div class="data-item"><div class="data-item-label">IMEI</div><div class="data-item-value">${rec.imei}</div></div>
+        <div class="data-item"><div class="data-item-label">Signal (CSQ)</div><div class="data-item-value">${rec.netCsq !== undefined ? rec.netCsq : 'N/A'}</div></div>
+        <div class="data-item"><div class="data-item-label">Slave ID</div><div class="data-item-value">${fr.addr} (0x${fr.addr.toString(16).toUpperCase()})</div></div>
+        <div class="data-item"><div class="data-item-label">Function Code</div><div class="data-item-value">0x${fr.func.toString(16).padStart(2,'0').toUpperCase()}</div></div>
+        <div class="data-item"><div class="data-item-label">Byte Count / Registers</div><div class="data-item-value">${fr.byteCount} B / ${fr.regCount} regs</div></div>
+        <div class="data-item"><div class="data-item-label">Frame CRC</div><div class="data-item-value" style="font-size:.82em;">${crcBadge}${fr.extraBytes ? `<div class="reg-sub">${fr.extraBytes} extra byte(s) beyond declared length ignored</div>` : ''}${!fr.complete ? '<div class="reg-sub">Frame shorter than declared</div>' : ''}</div></div>
+        <div class="data-item"><div class="data-item-label">Server Timestamp</div><div class="data-item-value" style="font-size:.82em;">${fmtDateTime(rec.updatedAt)}</div></div>`;
+    FIELDS.forEach(f => {
+        const s = getScaledValue(regs, f);
+        key += `<div class="data-item key-param">
+            <div class="data-item-label">${f.label}${f.star ? ' *' : ''} <span class="reg-sub">Reg ${f.regs.join(' + ')}</span></div>
+            <div class="data-item-value">${fmtVal(f, s)}</div></div>`;
+    });
+    key += '</div>';
+
+    const keySet = new Set(FIELDS.flatMap(f => f.regs));
+    let all = '<div class="all-regs-list">';
+    regs.forEach((val, i) => {
+        const m = REG_BY_NUM[i] || { label:'Unmapped', src:'', unit:'' }, inv = val === INVALID_RAW;
+        let right;
+        if (inv) right = m.dummy ? '<span class="badge badge-off">Reserved &middot; 0xFFFF</span>' : (i === 50 ? '<span class="badge badge-off">Disabled / unverified</span>' : '0 <span style="color:#adb5bd;font-size:.8em;">(invalid &rarr; 0)</span>');
+        else {
+            let eng = '';
+            if (m.fmt){ try { eng = ` <span style="color:#20c997;font-size:.88em;">&rarr; ${m.fmt(val)} ${m.unit}</span>`; } catch(e){} }
+            else if (m.unit) eng = ` <span style="color:#6c757d;font-size:.88em;">${m.unit}</span>`;
+            right = val + eng;
+        }
+        all += `<div class="reg-row ${keySet.has(i)?'is-key':''} ${inv?'is-invalid':''}">
+            <span class="reg-name">Reg ${i} <span class="reg-addr">(${h4(i)})</span> &mdash; ${m.label}${m.rw ? ' <span style="color:#6f42c1;font-size:.75em;font-weight:700;">R/W</span>' : ''}
+                <span style="color:#adb5bd;font-size:.82em;">[${m.src}]</span>${m.note ? ` <span style="color:#fd7e14;font-size:.8em;">${m.note}</span>` : ''}</span>
+            <span class="reg-val">${right} <span class="hex">${h4(val)}</span></span></div>`;
+    });
+    all += '</div>';
+
+    const jsonHtml = tab === 'json' ? `<button class="expand-btn" style="margin-bottom:8px;" onclick="copyJson(${index})">&#128203; Copy JSON</button>
+        <pre id="json-${index}" style="background:#f8f9fa;border-radius:8px;padding:12px;font-size:.74em;overflow:auto;max-height:520px;">${JSON.stringify(buildCloudJson(rec), null, 2).replace(/</g,'&lt;')}</pre>` : '';
+    const body = tab === 'key' ? key : tab === 'bits' ? bitTables(regs) : tab === 'json' ? jsonHtml : all;
+    return `<div class="expanded-header">
+            <span class="expanded-title">&#128202; Detailed Parameters &mdash; ${rec.imei}</span>
+            <button class="close-expand-btn" onclick="closeExpand(${index})">&#10005; Close</button></div>
+        <div class="expanded-tabs">
+            <button class="expanded-tab-btn ${tab==='key'?'active':''}" onclick="setExpandedTab(${index},'key')">Key Parameters</button>
+            <button class="expanded-tab-btn ${tab==='bits'?'active':''}" onclick="setExpandedTab(${index},'bits')">Status Bits</button>
+            <button class="expanded-tab-btn ${tab==='all'?'active':''}" onclick="setExpandedTab(${index},'all')">All Registers (${regs.length})</button>
+            <button class="expanded-tab-btn ${tab==='json'?'active':''}" onclick="setExpandedTab(${index},'json')">Decoded JSON</button></div>
+        ${body}${tab==='key' ? '<div class="reg-sub" style="margin-top:8px;">* Inverter scaling is not confirmed in the register map (shown as raw &divide; 100). Battery and PV power = 32-bit value (low word first) &divide; 100; battery power is signed.<br>Charging Efficiency = Battery Power &divide; PV Generation Power &times; 100 (reg 40). Discharging Efficiency = Calculated AC Output Power (reg 54) &divide; |Battery Power| &times; 100, N/A when not discharging or above 100 %. Invalid (0xFFFF) data is treated as 0.</div>' : ''}`;
+}
+
+function setExpandedTab(i, tab){
+    expandedTab[i] = tab;
+    const c = document.getElementById(`content-${i}`);
+    c.innerHTML = renderExpandedContent(filteredRecords[i], i);
+    c.classList.add('show');
+}
+function toggleExpand(i){
+    const c = document.getElementById(`content-${i}`);
+    if (c.classList.toggle('show')) expandedRows.add(i); else expandedRows.delete(i);
+}
+function closeExpand(i){ document.getElementById(`content-${i}`).classList.remove('show'); expandedRows.delete(i); }
+
+/*VIEW SWITCH + CHART*/
+function setDisplayMode(mode){
+    displayMode = mode;
+    document.getElementById('tabTableBtn').classList.toggle('active', mode === 'table');
+    document.getElementById('tabGraphBtn').classList.toggle('active', mode === 'graph');
+    document.getElementById('tableView').classList.toggle('hide', mode !== 'table');
+    document.getElementById('graphCard').classList.toggle('show', mode === 'graph');
+    if (mode === 'graph') renderChart();
+}
+
+function buildGraphToolbar(){
+    document.getElementById('graphToolbar').innerHTML = GRAPH_KEYS.map(k => {
+        const f = FIELDS.find(x => x.key === k);
+        return `<label class="checkbox-item"><input type="checkbox" ${activeGraphKeys.has(k)?'checked':''} onchange="toggleGraphKey('${k}')"> ${f.label}</label>`;
+    }).join('');
+}
+function toggleGraphKey(k){ activeGraphKeys.has(k) ? activeGraphKeys.delete(k) : activeGraphKeys.add(k); renderChart(); }
+
+function renderChart(){
+    buildGraphToolbar();
+    document.getElementById('graphHint').classList.toggle('show', !currentFilterIMEI && availableIMEIs.size > 1);
+    const sorted = [...filteredRecords].sort((a,b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+    const labels = sorted.map(r => new Date(r.updatedAt).toLocaleString('en-IN', { timeZone:'Asia/Kolkata' }));
+    const datasets = [];
+    FIELDS.forEach(f => {
+        if (!activeGraphKeys.has(f.key) || f.kind) return;
+        datasets.push({
+            label: `${f.label} (${f.unit})`,
+            data: sorted.map(r => { const s = getScaledValue(r.frame.regs, f); return s && !s.invalid && !s.na ? Number(s.val.toFixed(f.dec)) : null; }),
+            borderColor: GRAPH_COLORS[f.key] || '#333', backgroundColor:'transparent', tension:.3, pointRadius:2, borderWidth:2, spanGaps:true
+        });
+    });
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(document.getElementById('mainChart').getContext('2d'), {
+        type:'line', data:{ labels, datasets },
+        options:{
+            responsive:true, maintainAspectRatio:false,
+            interaction:{ mode:'index', intersect:false },
+            plugins:{ legend:{ position:'top' }, tooltip:{ mode:'index', intersect:false } },
+            scales:{ x:{ ticks:{ maxRotation:45, minRotation:45, autoSkip:true, maxTicksLimit:14 } }, y:{ beginAtZero:false } }
+        }
+    });
+}
+
+/*WORD EXPORT + PRINT  (Date, Time, Day/Night + neat tables)*/
+const escH = s => String(s === undefined || s === null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function splitDT(d){
+    const t = d ? new Date(d) : null;
+    if (!t || isNaN(t)) return { date:'N/A', time:'N/A' };
+    return {
+        date: t.toLocaleDateString('en-GB', { timeZone:'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric' }),
+        time: t.toLocaleTimeString('en-GB', { timeZone:'Asia/Kolkata', hour12:false })
+    };
+}
+function recDayNight(rec){
+    const f = FIELDS.find(x => x.key === 'dayN');
+    const s = getScaledValue(rec.frame.regs, f);
+    if (!s || s.invalid || s.na) return null;
+    return s.raw === 1 ? 'Night' : 'Day';
+}
+
+function fieldText(rec, f){
+    const s = getScaledValue(rec.frame.regs, f);
+    if (!s || s.na) return 'N/A';
+    if (s.invalid) return 'Invalid';
+
+    if (f.key === 'loadSt') {
+        return s.raw === 1 ? 'ON' : s.raw === 0 ? 'OFF' : 'N/A';
+    }
+
+    if (f.kind === 'onoff') return s.raw === 1 ? 'ON' : 'OFF';
+    if (f.kind === 'daynight') return s.raw === 1 ? 'Night' : 'Day';
+    if (f.kind === 'overtemp') return s.raw === 1 ? 'Over-temperature' : 'Normal';
+    if (f.kind === 'loadmode') return LOAD_MODES[s.raw] || `Mode ${s.raw}`;
+    if (f.kind === 'battery'){ const d = decodeBattery(s.raw); return d.ok ? 'Normal' : `Temp: ${d.tText}; Voltage: ${d.vText}`; }
+    if (f.kind === 'charge'){ const d = decodeCharge(s.raw); return `${d.stageText}${d.charging?', charging':''}${d.fault?', FAULT':''}`; }
+    if (f.kind === 'inverter'){ const d = decodeInverter(s.raw); return `Input ${d.inpText}; ${d.ldText}${d.sc?'; Short circuit':''}${d.fl?'; Fault':''}`; }
+    if (f.kind === 'raw') return s.raw;
+    return s.val.toFixed(f.dec);
+}
+
+function buildReportHTML(mode){            // mode: 'word' | 'print'
+    const recs = filteredRecords;
+    const FBY = k => FIELDS.find(f => f.key === k);
+    const tables = [
+        { title:'1. Electrical Parameters', head:'#1F7A4D',
+          keys:['batV','batA','batP','pvV','pvA','genP','loadV','envT','invV','invA','acP','heatT'], extra:false },
+        { title:'2. Daily Statistics, Load Mode & Link Quality', head:'#0B4F9E',
+          keys:['hiV','loV','chgKwh','eff','dEff','loadMd','overT','fan','loadSt'], extra:true },
+        { title:'3. Device Status Details', head:'#5B2C83',
+          keys:['batSt','chgSt','invSt'], extra:false }
+    ];
+    let dayN = 0, nightN = 0;
+    recs.forEach(r => { const d = recDayNight(r); if (d === 'Day') dayN++; else if (d === 'Night') nightN++; });
+    const now = splitDT(new Date());
+    const imeiTxt = currentFilterIMEI ? currentFilterIMEI : 'All Devices';
+
+    const mk = (t) => {
+        const fs = t.keys.map(FBY);
+        const cols = ['Sr','Date','Time','Day / Night','IMEI', ...fs.map(f => escH(f.label) + (f.unit ? `<br><span class="u">(${escH(f.unit)})</span>` : ''))];
+        if (t.extra) cols.push('Signal<br><span class="u">(CSQ)</span>', 'CRC<br><span class="u">OK</span>');
+        let h = `<h2 style="color:${t.head}">${t.title}</h2><table class="rep" border="1" cellspacing="0" cellpadding="3"><thead><tr>` +
+                cols.map(c => `<th bgcolor="${t.head}" style="background:${t.head};color:#ffffff">${c}</th>`).join('') + '</tr></thead><tbody>';
+        recs.forEach((rec, i) => {
+            const dt = splitDT(rec.updatedAt), dn = recDayNight(rec);
+            const bg = i % 2 ? '#F3F6FA' : '#FFFFFF';
+            const dnBg = dn === 'Night' ? '#E0E7FF' : dn === 'Day' ? '#FFEDD5' : bg;
+            const dnTx = dn === 'Night' ? '#3730A3' : dn === 'Day' ? '#C2410C' : '#64748B';
+            const dnLb = dn === 'Night' ? 'Night' : dn === 'Day' ? 'Day' : 'N/A';
+            const left = f => f.kind === 'battery' || f.kind === 'charge' || f.kind === 'inverter' || f.kind === 'loadmode';
+            let row = `<tr><td bgcolor="${bg}">${i+1}</td><td bgcolor="${bg}" class="nw" style="white-space:nowrap">${escH(dt.date)}</td><td bgcolor="${bg}" class="nw" style="white-space:nowrap">${escH(dt.time)}</td>` +
+                      `<td bgcolor="${dnBg}" style="background:${dnBg};color:${dnTx};font-weight:bold">${dnLb}</td><td bgcolor="${bg}">${escH(rec.imei)}</td>`;
+            fs.forEach(f => { row += `<td bgcolor="${bg}"${left(f) ? ' class="l"' : ''}>${escH(fieldText(rec, f))}</td>`; });
+            if (t.extra) row += `<td bgcolor="${bg}">${rec.netCsq !== undefined ? escH(rec.netCsq) : 'N/A'}</td><td bgcolor="${bg}">${rec.frame.crcOk ? 'Yes' : 'No'}</td>`;
+            h += row + '</tr>';
+        });
+        return h + '</tbody></table>';
+    };
+
+    const css = `
+        @page Section1 { size:841.9pt 595.3pt; mso-page-orientation:landscape; margin:28pt 28pt 28pt 28pt; }
+        div.Section1 { page:Section1; }
+        @page { size:A4 landscape; margin:10mm; }
+        body{ font-family:Calibri,Arial,sans-serif; color:#1e293b; }
+        h1{ font-size:18pt; margin:0 0 4pt 0; color:#0f172a; }
+        h2{ font-size:12pt; margin:14pt 0 5pt 0; }
+        table.meta{ border-collapse:collapse; margin:4pt 0 6pt 0; }
+        table.meta td{ border:1px solid #cbd5e1; padding:3pt 8pt; font-size:9pt; }
+        table.meta td.k{ background:#E8EEF5; font-weight:bold; }
+        table.rep{ border-collapse:collapse; width:100%; border:1px solid #94a3b8; }
+        table.rep th{ font-size:7pt; padding:3pt 2pt; text-align:center; vertical-align:middle; border:1px solid #94a3b8; }
+        table.rep td{ font-size:7pt; padding:2pt 3pt; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; }
+        table.rep td.l{ text-align:left; }
+        table.rep td.nw{ white-space:nowrap; }
+        span.u{ font-weight:normal; font-size:6pt; }
+        thead{ display:table-header-group; }
+        tr{ page-break-inside:avoid; }
+        h2{ page-break-after:avoid; }
+        p.foot{ font-size:8pt; color:#64748b; margin-top:8pt; }
+    `;
+    const meta = `<table class="meta"><tr>
+        <td class="k">Report Generated</td><td>${escH(now.date)} &nbsp; ${escH(now.time)}</td>
+        <td class="k">Device (IMEI)</td><td>${escH(imeiTxt)}</td>
+        <td class="k">Period</td><td>${escH(periodText())}</td>
+        <td class="k">Total Records</td><td>${recs.length}</td>
+        <td class="k">Day Records</td><td style="background:#FFEDD5;color:#C2410C;font-weight:bold">${dayN}</td>
+        <td class="k">Night Records</td><td style="background:#E0E7FF;color:#3730A3;font-weight:bold">${nightN}</td>
+        </tr></table>`;
+    const body = `<div class="Section1"><h1>Maldives 485 &ndash; Inverter / MPPT Monitor Report</h1><div style="font-size:10pt;color:#475569;margin-bottom:4pt">Period: <b>${escH(periodText())}</b></div>${meta}` +
+                 tables.map(mk).join('') +
+                 `<p class="foot">Day / Night is decided by Gateway Register 39 (0 = Day, 1 = Night). Records are listed newest first.</p></div>`;
+    const ns = mode === 'word'
+        ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"'
+        : '';
+    const wordHead = mode === 'word'
+        ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->'
+        : '';
+    return `<html${ns}><head><meta charset="utf-8"><title>Maldives485 Monitor Report</title>${wordHead}<style>${css}</style></head><body>${body}</body></html>`;
+}
+
+function exportToWord(){
+    if (!filteredRecords.length){ alert('No data to export'); return; }
+    const html = '\ufeff' + buildReportHTML('word');
+    const blob = new Blob([html], { type:'application/msword' });
+    const stamp = new Date().toISOString().slice(0,10);
+    const part = (currentFilterIMEI ? `_${currentFilterIMEI}` : '') + (dateFrom || dateTo ? `_${dateFrom === dateTo ? dateFrom : (dateFrom||'start') + '_to_' + (dateTo||'now')}` : '');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `Maldives485_Monitor${part}_${stamp}.doc`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function printReport(){
+    if (!filteredRecords.length){ alert('No data to print'); return; }
+    const old = document.getElementById('printFrame'); if (old) old.remove();
+    const fr = document.createElement('iframe');
+    fr.id = 'printFrame';
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(fr);
+    const doc = fr.contentWindow.document;
+    doc.open(); doc.write(buildReportHTML('print')); doc.close();
+    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); }, 400);
+}
+
+/* INIT */
+fetchData();
+setInterval(fetchData, REFRESH_MS);
+/* Background tabs are throttled by the browser: catch up the moment the tab is visible again */
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchData(); });
+window.addEventListener('online', fetchData);
+</script>
+</body>
+</html>
