@@ -805,12 +805,48 @@ async function fetchDataOnce(finalAttempt, injectedText){
 
     try {
         let text;
-        if (injectedText !== undefined) text = injectedText;
-        else {
-            const res = await fetch(API_URL, { method:'GET', mode:'cors', cache:'no-store', signal: AbortSignal.timeout(90000), headers:{ 'Accept':'application/json' } });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            text = await res.text();
+
+if (injectedText !== undefined) {
+    text = injectedText;
+} else {
+    const allFetchedRecords = [];
+    const batchSize = 1000;
+    let offset = 0;
+
+    while (true) {
+        const url = `${API_URL}?limit=${batchSize}&offset=${offset}`;
+
+        const res = await fetch(url, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(90000),
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
         }
+
+        const batch = await res.json();
+
+        if (!Array.isArray(batch)) {
+            throw new Error('Invalid telemetry response');
+        }
+
+        allFetchedRecords.push(...batch);
+
+        if (batch.length < batchSize) {
+            break;
+        }
+
+        offset += batchSize;
+    }
+
+    text = JSON.stringify(allFetchedRecords);
+}
         const parsed = safeParseBody(text);
         if (!parsed){
             console.warn('Invalid JSON response, first 300 chars:', text.slice(0,300));
