@@ -1429,11 +1429,26 @@ function buildReportHTML(mode){            // mode: 'word' | 'print'
     const FBY = k => FIELDS.find(f => f.key === k);
     const tables = [
         { title:'1. Electrical Parameters', head:'#1F7A4D',
-          keys:['batV','batA','batP','pvV','pvA','genP','loadV','envT','invV','invA','acP','heatT'], extra:false },
+          keys:[
+              'batV','batA','batP',
+              'pvV','pvA','genP',
+              'loadV','envT','invV',
+              'invA','acP','heatT',
+              'batSt','chgSt','invSt','loadMd'
+          ], extra:false },
+
         { title:'2. Daily Statistics, Load Mode & Link Quality', head:'#0B4F9E',
-          keys:['hiV','loV','chgKwh','eff','dEff','loadMd','overT','fan','loadSt'], extra:true },
+          keys:[
+              'hiV','loV','chgKwh',
+              'eff','dEff','overT',
+              'fan','loadSt',
+              'batSt','chgSt','invSt','loadMd'
+          ], extra:true },
+
         { title:'3. Device Status Details', head:'#5B2C83',
-          keys:['batSt','chgSt','invSt'], extra:false }
+          keys:[
+              'batSt','chgSt','invSt','loadMd'
+          ], extra:false }
     ];
     let dayN = 0, nightN = 0;
     recs.forEach(r => { const d = recDayNight(r); if (d === 'Day') dayN++; else if (d === 'Night') nightN++; });
